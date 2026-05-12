@@ -4,7 +4,8 @@ COPY pom.xml .
 COPY src ./src
 RUN mvn -B package -DskipTests
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
+COPY libs/*.so* /usr/lib/
 ENTRYPOINT ["java","-jar","app.jar"]

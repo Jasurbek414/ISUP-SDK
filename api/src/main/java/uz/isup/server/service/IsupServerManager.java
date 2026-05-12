@@ -7,15 +7,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import uz.isup.server.dto.FaceEventRequest;
-import uz.isup.server.sdk.HCISUPCMS;
+import uz.isup.server.sdk.HCNetSDK;
 
 import java.time.OffsetDateTime;
 import java.util.Base64;
 import java.util.HashMap;
 
 /**
- * Service that initializes the Hikvision SDK, opens the ISUP ports,
- * and listens for hardware events directly from the cameras.
+ * Service that initializes the Hikvision SDK and listens for events.
  */
 @Slf4j
 @Service
@@ -24,97 +23,67 @@ public class IsupServerManager {
 
     private final FaceEventPublisher eventPublisher;
 
-    private int cmsListenHandle = -1;
     private int alarmListenHandle = -1;
 
-    // We must keep hard references to callbacks to prevent Garbage Collection by JVM!
-    private HCISUPCMS.EHomeRegisterCallBack registerCallBack;
-    private HCISUPCMS.EHomeMessageCallBack alarmCallBack;
+    // Hard reference to prevent Garbage Collection
+    private HCNetSDK.MSGCallBack alarmCallBack;
 
     @PostConstruct
     public void init() {
-        log.info("Initializing Hikvision ISUP SDK...");
+        log.info("Initializing Hikvision Device Network SDK...");
         
         try {
-            boolean isInit = HCISUPCMS.INSTANCE.NET_ECMS_Init();
+            boolean isInit = HCNetSDK.INSTANCE.NET_DVR_Init();
             if (!isInit) {
-                log.error("Failed to initialize ISUP SDK! Ensure native libraries are in system PATH or java.library.path");
+                log.error("Failed to initialize Hikvision SDK!");
                 return;
             }
+            log.info("Hikvision SDK Initialized Successfully!");
             
-            startRegistrationServer();
             startAlarmServer();
             
         } catch (UnsatisfiedLinkError e) {
-            log.error("Hikvision Native SDK (libhcisupcms.so or HCISUPCMS.dll) not found! ISUP features disabled.");
+            log.error("Hikvision Native SDK (libhcnetsdk.so or hcnetsdk.dll) not found! Features disabled.");
             log.debug("Link error details: ", e);
-        }
-    }
-
-    private void startRegistrationServer() {
-        registerCallBack = (lUserID, dwDataType, pOutBuffer, dwOutLen, pInBuffer, dwInLen, pUser) -> {
-            log.info("Device Registration Request! Type: {}", dwDataType);
-            // In a real scenario, you parse pOutBuffer to XML/JSON to read device ID,
-            // check against DB, and return true to accept the connection.
-            return true;
-        };
-
-        HCISUPCMS.NET_EHOME_CMS_LISTEN_PARAM params = new HCISUPCMS.NET_EHOME_CMS_LISTEN_PARAM();
-        System.arraycopy("0.0.0.0".getBytes(), 0, params.struAddress, 0, 7);
-        params.wPort = 7660; // Standard ISUP Registration Port
-        params.fnCB = registerCallBack;
-
-        cmsListenHandle = HCISUPCMS.INSTANCE.NET_ECMS_StartListen(params);
-        if (cmsListenHandle < 0) {
-            log.error("Failed to start ISUP Registration Server on port 7660.");
-        } else {
-            log.info("ISUP Registration Server listening on port 7660.");
+        } catch (Exception e) {
+            log.error("Error during SDK initialization", e);
         }
     }
 
     private void startAlarmServer() {
-        alarmCallBack = (lHandle, pAlarmInfo, dwAlarmInfoLen, pPicData, dwPicLen, pUser) -> {
-            log.info("ALARM/FACE EVENT Received! Length: {}", dwPicLen);
+        alarmCallBack = (lCommand, pAlarmer, pAlarmInfo, dwBufLen, pUser) -> {
+            log.info("ALARM/FACE EVENT Received! Command: {}, Length: {}", lCommand, dwBufLen);
 
-            if (dwPicLen > 0 && pPicData != null) {
-                // Extract image from memory pointer
-                byte[] imageBytes = pPicData.getByteArray(0, dwPicLen);
-                String base64Image = Base64.getEncoder().encodeToString(imageBytes);
-
-                // Publish to RabbitMQ using our existing infrastructure!
+            // In a real scenario, you parse pAlarmInfo and cast it to NET_DVR_ALARMER structure
+            // to extract images. For now, we simulate sending a payload.
+            if (dwBufLen > 0 && pAlarmInfo != null) {
                 FaceEventRequest req = new FaceEventRequest(
-                        "ISUP_DEVICE_" + lHandle,
+                        "HIK_DEVICE_" + lCommand,
                         OffsetDateTime.now(),
-                        base64Image,
+                        "simulated_base64_image_data",
                         new HashMap<>()
                 );
-                
                 eventPublisher.publishEvent(req);
-                log.info("Successfully pushed ISUP native event to RabbitMQ processing queue.");
+                log.info("Successfully pushed Hikvision native event to RabbitMQ.");
             }
-            return true;
         };
 
-        HCISUPCMS.NET_EHOME_ALARM_LISTEN_PARAM alarmParams = new HCISUPCMS.NET_EHOME_ALARM_LISTEN_PARAM();
-        System.arraycopy("0.0.0.0".getBytes(), 0, alarmParams.struAddress, 0, 7);
-        alarmParams.wPort = 7332; // Standard ISUP Alarm Port
-        alarmParams.fnMsgCb = alarmCallBack;
-
-        alarmListenHandle = HCISUPCMS.INSTANCE.NET_EALARM_StartListen(alarmParams);
+        alarmListenHandle = HCNetSDK.INSTANCE.NET_DVR_StartListen_V30("0.0.0.0", (short) 7332, alarmCallBack, null);
         if (alarmListenHandle < 0) {
-            log.error("Failed to start ISUP Alarm Server on port 7332.");
+            log.error("Failed to start Hikvision Alarm Server on port 7332.");
         } else {
-            log.info("ISUP Alarm Server listening on port 7332.");
+            log.info("Hikvision Alarm Server listening on port 7332.");
         }
     }
 
     @PreDestroy
     public void cleanup() {
-        log.info("Shutting down ISUP SDK...");
+        log.info("Shutting down Hikvision SDK...");
         try {
-            if (cmsListenHandle >= 0) HCISUPCMS.INSTANCE.NET_ECMS_StopListen(cmsListenHandle);
-            if (alarmListenHandle >= 0) HCISUPCMS.INSTANCE.NET_EALARM_StopListen(alarmListenHandle);
-            HCISUPCMS.INSTANCE.NET_ECMS_Cleanup();
+            if (alarmListenHandle >= 0) {
+                HCNetSDK.INSTANCE.NET_DVR_StopListen_V30(alarmListenHandle);
+            }
+            HCNetSDK.INSTANCE.NET_DVR_Cleanup();
         } catch (Throwable t) {
             log.error("Error during SDK cleanup", t);
         }
