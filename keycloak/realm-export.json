@@ -1,0 +1,32 @@
+{
+  "id": "isup-realm",
+  "realm": "isup-realm",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "isup-device",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "device-super-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "publicClient": false
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["admin"]
+    }
+  ]
+}
