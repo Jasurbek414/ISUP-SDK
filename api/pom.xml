@@ -70,6 +70,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- JNA for Hikvision SDK -->
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+            <version>5.13.0</version>
+        </dependency>
+        
         <!-- Lombok for Boilerplate Reduction -->
         <dependency>
             <groupId>org.projectlombok</groupId>
