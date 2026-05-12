@@ -287,9 +287,9 @@ public class IsupServerManager {
                                 "Domain":"",
                                 "ServerID":"",
                                 "Port":%d,
-                                "UdpPort":
+                                "UdpPort":%d
                             }
-                        }""", serverIP, cmsPort);
+                        }""", serverIP, cmsPort, cmsPort);
 
                     byte[] dasBytes = dasJson.getBytes();
                     pInBuffer.write(0, dasBytes, 0, dasBytes.length);

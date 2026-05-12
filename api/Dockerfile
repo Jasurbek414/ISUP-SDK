@@ -6,6 +6,19 @@ RUN mvn -B package -DskipTests
 
 FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+
+# Create log directory for ISUP SDK
+RUN mkdir -p /app/logs/EHomeSDK
+
+# Copy ISUP 5.0 native libraries (.so files)
 COPY libs/*.so* /usr/lib/
-ENTRYPOINT ["java","-jar","app.jar"]
+
+# Copy HCAapSDKCom component directory (required by ISUP SDK)
+COPY libs/HCAapSDKCom/ /usr/lib/HCAapSDKCom/
+
+# Register native libraries
+RUN ldconfig
+
+COPY --from=build /app/target/*.jar app.jar
+ENTRYPOINT ["java", "-Djava.library.path=/usr/lib", "-jar", "app.jar"]
+

@@ -51,7 +51,10 @@ services:
       DATABASE_URL: jdbc:postgresql://db:5432/isup
       DATABASE_USERNAME: isup
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
-      RABBITMQ_URL: amqp://isup:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: isup
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       KEYCLOAK_URL: http://keycloak:8080
       ISUP_KEY: ${ISUP_KEY:-isup1234}
       ISUP_CMS_PORT: 7660
@@ -71,7 +74,10 @@ services:
       DATABASE_URL: jdbc:postgresql://db:5432/isup
       DATABASE_USERNAME: isup
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
-      RABBITMQ_URL: amqp://isup:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: isup
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
     depends_on:
       - db
       - rabbitmq

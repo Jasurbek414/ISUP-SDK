@@ -1,5 +1,7 @@
 package uz.isup.server.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +23,7 @@ import java.util.Map;
 public class DeviceController {
 
     private final IsupServerManager isupServerManager;
+    private final ObjectMapper objectMapper;
 
     /**
      * Qurilma holat ma'lumotlarini olish.
@@ -48,7 +51,7 @@ public class DeviceController {
         try {
             // ISAPI URL for face upload
             String url = "POST /ISAPI/Intelligent/FDLib/FaceDataRecord?format=json";
-            String jsonBody = new com.google.gson.Gson().toJson(faceData);
+            String jsonBody = objectMapper.writeValueAsString(faceData);
 
             String result = isupServerManager.isapiPassThrough(loginId, url, jsonBody);
             return ResponseEntity.ok(result);

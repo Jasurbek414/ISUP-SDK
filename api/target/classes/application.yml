@@ -19,7 +19,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate # Use Flyway/Liquibase for production DB migrations
+      ddl-auto: update # 'update' for development, 'validate' for production
     show-sql: false
     properties:
       hibernate:
@@ -32,7 +32,6 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:isup}
     password: ${RABBITMQ_PASSWORD:isup_secret}
-    virtual-host: ${RABBITMQ_VHOST:/}
 
   # Security Configuration (Keycloak)
   security:
