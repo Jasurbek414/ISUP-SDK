@@ -53,8 +53,13 @@ services:
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
       RABBITMQ_URL: amqp://isup:${RABBITMQ_PASSWORD}@rabbitmq:5672/
       KEYCLOAK_URL: http://keycloak:8080
+      ISUP_KEY: ${ISUP_KEY:-isup1234}
+      ISUP_CMS_PORT: 7660
+      ISUP_ALARM_PORT: 7663
     ports:
-      - "8000:8000"
+      - "8000:8080"
+      - "7660:7660"
+      - "7663:7663"
     depends_on:
       - db
       - rabbitmq

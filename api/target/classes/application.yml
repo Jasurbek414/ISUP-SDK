@@ -44,6 +44,17 @@ spring:
 
 # Application Specific Properties
 isup:
+  # ISUP 5.0 Protocol Configuration
+  server:
+    ip: ${ISUP_SERVER_IP:0.0.0.0}
+  cms:
+    port: ${ISUP_CMS_PORT:7660}
+  alarm:
+    port: ${ISUP_ALARM_PORT:7663}
+    server:
+      type: 2  # 0=UDP only, 1=UDP+TCP, 2=MQTT (ISUP 5.0)
+  key: ${ISUP_KEY:isup1234}
+  # RabbitMQ Queues
   rabbitmq:
     exchange: isup.events
     routing-key: face.event.created
